@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FontCraft</title><link rel="stylesheet" href="workspace.css">
+<main><label>Collection <input id="title" value="My collection" maxlength="120"></label>
+<label>Font <select id="fonts"></select></label><p id="details">Import a TrueType or OpenType font from My files.</p>
+<label for="sample">Specimen</label><textarea id="sample" rows="3" maxlength="1024">The quick brown fox</textarea>
+<section aria-label="Glyph browser"><h2>Glyphs</h2><div id="glyphs"></div>
+<nav><button id="previous">Previous</button><output id="page"></output><button id="next">Next</button></nav></section>
+</main><script type="module" src="editor.mjs"></script></html>

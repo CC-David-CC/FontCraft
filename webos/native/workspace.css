@@ -1,0 +1,5 @@
+:root{color-scheme:light dark;font:16px system-ui}body{margin:0}main{display:grid;gap:.7rem;padding:1rem;max-width:60rem;margin:auto}
+label{display:grid;gap:.25rem}input,select,button,textarea{box-sizing:border-box;font:inherit;padding:.45rem;max-width:100%}
+textarea{width:100%;font-size:2rem;min-height:6rem}h2,p{margin:.3rem 0}h2{font-size:1.1rem}
+#glyphs{display:grid;grid-template-columns:repeat(auto-fill,minmax(3rem,1fr));gap:.2rem}
+#glyphs button{min-height:2.8rem;font-size:1.5rem}nav{display:flex;align-items:center;justify-content:space-between;margin-top:.6rem}
