@@ -16,6 +16,14 @@ pub(super) fn paint_dot(painter: &Painter, c: egui::Pos2, state: (usize, usize),
     if n > 0 && a == n {
         painter.circle_filled(c, r, p.accent);
     } else if a > 0 {
+        // partly active (at least one font of it is on): a ring with its left half filled
+        let pts: Vec<egui::Pos2> = (0..=16)
+            .map(|k| {
+                let t = std::f32::consts::FRAC_PI_2 + std::f32::consts::PI * k as f32 / 16.0;
+                pos2(c.x + r * t.cos(), c.y - r * t.sin())
+            })
+            .collect();
+        painter.add(egui::Shape::convex_polygon(pts, p.accent, Stroke::NONE));
         painter.circle_stroke(c, r - 0.6, Stroke::new(1.6_f32, p.accent));
     } else {
         painter.circle_stroke(c, r - 0.6, Stroke::new(1.4_f32, p.text));

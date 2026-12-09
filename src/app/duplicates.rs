@@ -53,15 +53,20 @@ impl FontCraftApp {
         out
     }
 
+    /// The page lays itself out: the explanation and the row of actions (count, tick, untick,
+    /// delete) stay at the top, only the list of fonts below them scrolls.
     pub(super) fn settings_duplicates(&mut self, ui: &mut Ui, p: &Pal) {
         let groups = self.duplicate_list();
-        let note = |ui: &mut Ui, s: &str| {
-            ui.add(egui::Label::new(RichText::new(s).size(12.0).color(p.weak)).wrap());
-        };
-        note(
-            ui,
-            "Fonts that are in your library more than once – the same font in several files, for example in two project folders. \
-             Tick the copies you want to delete. Fonts installed on this computer are not listed.",
+        ui.add(
+            egui::Label::new(
+                RichText::new(
+                    "Fonts that are in your library more than once – the same font in several files, for example in two project folders. \
+                     Tick the copies you want to delete. Fonts installed on this computer are not listed.",
+                )
+                .size(12.0)
+                .color(p.weak),
+            )
+            .wrap(),
         );
         ui.add_space(8.0);
         if groups.is_empty() {
@@ -72,6 +77,8 @@ impl FontCraftApp {
         let all: BTreeSet<String> = groups.iter().flat_map(|g| g.files.iter().map(|f| f.0.to_string_lossy().to_string())).collect();
         self.dup_marked.retain(|k| all.contains(k));
         let copies: usize = groups.iter().map(|g| g.files.len() - 1).sum();
+        let n = self.dup_marked.len();
+        // ---- the row that stays at the top
         ui.horizontal_wrapped(|ui| {
             ui.label(
                 RichText::new(format!(
@@ -92,66 +99,64 @@ impl FontCraftApp {
                     }
                 }
             }
-            if ui.button("Untick all").clicked() {
+            if ui.add_enabled(n > 0, egui::Button::new("Untick all")).clicked() {
                 self.dup_marked.clear();
             }
-        });
-        ui.add_space(6.0);
-        let mut show: Option<PathBuf> = None;
-        for g in &groups {
-            ui.add_space(8.0);
-            ui.label(RichText::new(&g.name).strong().color(p.text));
-            let all_marked = g.files.iter().all(|f| self.dup_marked.contains(&f.0.to_string_lossy().to_string()));
-            for (path, folder, size, added, active) in &g.files {
-                let key = path.to_string_lossy().to_string();
-                ui.horizontal(|ui| {
-                    let mut on = self.dup_marked.contains(&key);
-                    if ui.checkbox(&mut on, RichText::new(folder).color(p.text)).changed() {
-                        if on {
-                            self.dup_marked.insert(key.clone());
-                        } else {
-                            self.dup_marked.remove(&key);
-                        }
-                    }
-                    let mut info = vec![human_size(*size)];
-                    if *added > 0 {
-                        info.push(format!("added {}", super::facts::date_of(*added)));
-                    }
-                    if *active {
-                        info.push("active".into());
-                    }
-                    ui.label(RichText::new(info.join("  ·  ")).size(11.5).color(p.weak));
-                    if ui.small_button("Show").on_hover_text("Show the file in its folder").clicked() {
-                        show = Some(path.clone());
-                    }
-                });
-                ui.horizontal(|ui| {
-                    ui.add_space(24.0);
-                    ui.add(egui::Label::new(RichText::new(path.display().to_string()).size(11.0).color(p.weak)).truncate())
-                        .on_hover_text(path.display().to_string());
-                });
-            }
-            if all_marked {
-                ui.label(RichText::new("⚠ All copies of this font are ticked – it would be gone from your library.").size(11.5).color(p.accent));
-            }
-        }
-        if let Some(path) = show {
-            activation::show_in_folder(&path);
-        }
-        // the action, at the end and always visible on the page
-        ui.add_space(16.0);
-        ui.separator();
-        let n = self.dup_marked.len();
-        ui.horizontal(|ui| {
             let b = egui::Button::new(RichText::new(format!("Delete {n} ticked file{}…", if n == 1 { "" } else { "s" })).color(p.on_accent)).fill(p.accent);
-            if ui.add_enabled(n > 0, b).on_hover_text("Asks once more before anything is deleted").clicked() {
+            if ui.add_enabled(n > 0, b).on_hover_text("The files are deleted from your disk – FontCraft asks once more first").clicked() {
                 let files: Vec<PathBuf> = self.dup_marked.iter().map(PathBuf::from).collect();
                 let title = format!("Delete {n} duplicate font file{}?", if n == 1 { "" } else { "s" });
                 self.dup_marked.clear();
                 self.show_settings = false;
                 self.show_delete(title, vec![], files, vec![]);
             }
-            ui.label(RichText::new("The files are deleted from your disk.").size(11.5).color(p.weak));
         });
+        ui.add_space(4.0);
+        ui.separator();
+        // ---- the list, scrolling on its own
+        let mut show: Option<PathBuf> = None;
+        egui::ScrollArea::vertical().id_salt("duplicates-list").auto_shrink([false, false]).show(ui, |ui| {
+            for g in &groups {
+                ui.add_space(8.0);
+                ui.label(RichText::new(&g.name).strong().color(p.text));
+                let all_marked = g.files.iter().all(|f| self.dup_marked.contains(&f.0.to_string_lossy().to_string()));
+                for (path, folder, size, added, active) in &g.files {
+                    let key = path.to_string_lossy().to_string();
+                    ui.horizontal(|ui| {
+                        let mut on = self.dup_marked.contains(&key);
+                        if ui.checkbox(&mut on, RichText::new(folder).color(p.text)).changed() {
+                            if on {
+                                self.dup_marked.insert(key.clone());
+                            } else {
+                                self.dup_marked.remove(&key);
+                            }
+                        }
+                        let mut info = vec![human_size(*size)];
+                        if *added > 0 {
+                            info.push(format!("added {}", super::facts::date_of(*added)));
+                        }
+                        if *active {
+                            info.push("active".into());
+                        }
+                        ui.label(RichText::new(info.join("  ·  ")).size(11.5).color(p.weak));
+                        if ui.small_button("Show").on_hover_text("Show the file in its folder").clicked() {
+                            show = Some(path.clone());
+                        }
+                    });
+                    ui.horizontal(|ui| {
+                        ui.add_space(24.0);
+                        ui.add(egui::Label::new(RichText::new(path.display().to_string()).size(11.0).color(p.weak)).truncate())
+                            .on_hover_text(path.display().to_string());
+                    });
+                }
+                if all_marked {
+                    ui.label(RichText::new("⚠ All copies of this font are ticked – it would be gone from your library.").size(11.5).color(p.accent));
+                }
+            }
+            ui.add_space(12.0);
+        });
+        if let Some(path) = show {
+            activation::show_in_folder(&path);
+        }
     }
 }

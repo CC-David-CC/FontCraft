@@ -225,6 +225,8 @@ pub struct Config {
     pub show_system: bool,
     /// leave out hidden fonts: name or file starting with a dot (macOS keeps its interface fonts so)
     pub hide_dot_fonts: bool,
+    /// previews mark letters a font doesn't have (drawn in another font) in red, underlined
+    pub mark_missing: bool,
     pub tester_text: String,
     pub check_updates: bool,
     /// cloud-drive folder for syncing collections, tags and favourites between computers
@@ -300,6 +302,7 @@ impl Default for Config {
             launch_at_login: false,
             show_system: true,
             hide_dot_fonts: true,
+            mark_missing: true,
             check_updates: true,
             sync_dir: None,
             machine_id: String::new(),

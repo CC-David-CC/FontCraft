@@ -31,6 +31,23 @@ pub(super) fn paint_on_baseline(
     align: config::TextAlign,
     wrap: Option<f32>,
 ) {
+    paint_on_baseline_marked(painter, area, text, font, color, align, wrap, &[], color);
+}
+
+/// Like `paint_on_baseline`; letters in `missing` (ones the font doesn't have, which the window
+/// draws in another font) are shown in `mark` and underlined.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn paint_on_baseline_marked(
+    painter: &egui::Painter,
+    area: Rect,
+    text: &str,
+    font: FontId,
+    color: Color32,
+    align: config::TextAlign,
+    wrap: Option<f32>,
+    missing: &[char],
+    mark: Color32,
+) {
     let size = font.size;
     // a single line longer than the room keeps its beginning in view (from the left), whatever
     // the alignment – otherwise right-aligned or centred text would lose its first words
@@ -40,7 +57,33 @@ pub(super) fn paint_on_baseline(
         align
     };
     let make = |max_rows: usize| {
-        let mut job = egui::text::LayoutJob::simple(text.to_string(), font.clone(), color, wrap.unwrap_or(f32::INFINITY));
+        let mut job = if missing.is_empty() {
+            egui::text::LayoutJob::simple(text.to_string(), font.clone(), color, wrap.unwrap_or(f32::INFINITY))
+        } else {
+            // runs of letters the font has, and of letters it lacks (marked)
+            let mut job = egui::text::LayoutJob { wrap: egui::text::TextWrapping { max_width: wrap.unwrap_or(f32::INFINITY), ..Default::default() }, ..Default::default() };
+            let plain = egui::TextFormat { font_id: font.clone(), color, ..Default::default() };
+            let marked = egui::TextFormat {
+                font_id: font.clone(),
+                color: mark,
+                underline: Stroke::new((size / 18.0).clamp(1.0, 4.0), mark),
+                ..Default::default()
+            };
+            let mut run = String::new();
+            let mut run_missing = false;
+            for c in text.chars() {
+                let m = missing.contains(&c);
+                if m != run_missing && !run.is_empty() {
+                    job.append(&std::mem::take(&mut run), 0.0, if run_missing { marked.clone() } else { plain.clone() });
+                }
+                run_missing = m;
+                run.push(c);
+            }
+            if !run.is_empty() {
+                job.append(&run, 0.0, if run_missing { marked } else { plain });
+            }
+            job
+        };
         job.halign = align.halign();
         job.justify = align.justify() && wrap.is_some();
         job.wrap.max_rows = max_rows;
@@ -620,7 +663,8 @@ impl FontCraftApp {
                         }
                     }
                     Some(ff) => {
-                        paint_on_baseline(&pp_, prev_rect, &ftext, FontId::new(size, ff), fg, falign, None);
+                        let miss = if self.cfg.mark_missing { self.shaped.missing(&face.meta.path, face.meta.index, &ftext) } else { vec![] };
+                        paint_on_baseline_marked(&pp_, prev_rect, &ftext, FontId::new(size, ff), fg, falign, None, &miss, p.heart);
                     }
                     None => {
                         if self.loader.is_failed(face.id) {
@@ -759,7 +803,8 @@ impl FontCraftApp {
                         }
                         Some(ff) => {
                             let w = prev.width();
-                            paint_on_baseline(&pp_, prev, &ftext, FontId::new(self.cfg.preview_size, ff), fg, falign, Some(w));
+                            let miss = if self.cfg.mark_missing { self.shaped.missing(&face.meta.path, face.meta.index, &ftext) } else { vec![] };
+                            paint_on_baseline_marked(&pp_, prev, &ftext, FontId::new(self.cfg.preview_size, ff), fg, falign, Some(w), &miss, p.heart);
                         }
                         None => {
                             pp_.rect_filled(

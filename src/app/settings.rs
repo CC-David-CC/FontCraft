@@ -99,8 +99,10 @@ impl FontCraftApp {
                     ui.painter().vline(nav.right(), nav.y_range(), Stroke::new(1.0_f32, p.line));
                     ui.painter().text(pos2(nav.left() + 18.0, nav.top() + 26.0), Align2::LEFT_CENTER, "Settings", FontId::proportional(18.0), p.text);
                     let mut y = nav.top() + 52.0;
+                    // the sections share the height above "Back to the fonts" in a low window
+                    let step = ((h - 52.0 - 56.0) / Page::ALL.len() as f32).clamp(28.0, 38.0);
                     for page in Page::ALL {
-                        let r = Rect::from_min_size(pos2(nav.left() + 8.0, y), vec2(nav_w - 16.0, 34.0));
+                        let r = Rect::from_min_size(pos2(nav.left() + 8.0, y), vec2(nav_w - 16.0, step - 4.0));
                         let resp = ui.interact(r, egui::Id::new(("settings-page", page as u8)), Sense::click());
                         let chosen = self.settings_page == page;
                         if chosen || resp.hovered() {
@@ -118,7 +120,7 @@ impl FontCraftApp {
                         if resp.clicked() {
                             self.settings_page = page;
                         }
-                        y += 38.0;
+                        y += step;
                     }
                     // back to the fonts
                     let back = Rect::from_min_size(pos2(nav.left() + 8.0, nav.bottom() - 46.0), vec2(nav_w - 16.0, 34.0));
@@ -134,7 +136,18 @@ impl FontCraftApp {
                     let content = Rect::from_min_max(pos2(nav.right() + 1.0, full.top()), full.max);
                     let mut cui = ui.new_child(egui::UiBuilder::new().max_rect(content).layout(egui::Layout::top_down(egui::Align::Min)));
                     let text_w = (w - nav_w - 60.0).clamp(300.0, 860.0);
-                    {
+                    if self.settings_page == Page::Duplicates {
+                        // this page keeps its title and action row in place; only its list scrolls
+                        let ui = &mut cui;
+                        egui::Frame::new().inner_margin(egui::Margin { left: 30, right: 30, top: 20, bottom: 12 }).show(ui, |ui| {
+                            ui.set_width(text_w);
+                            ui.set_height((h - 32.0).max(200.0));
+                            ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
+                            ui.label(RichText::new(self.settings_page.title()).size(24.0).color(p.text));
+                            ui.add_space(4.0);
+                            self.settings_duplicates(ui, &p);
+                        });
+                    } else {
                         let ui = &mut cui;
                         egui::ScrollArea::vertical().id_salt(("settings-scroll", self.settings_page as u8)).auto_shrink([false, false]).show(ui, |ui| {
                             egui::Frame::new().inner_margin(egui::Margin { left: 30, right: 30, top: 20, bottom: 24 }).show(ui, |ui| {
@@ -147,7 +160,7 @@ impl FontCraftApp {
                                     Page::FontList => self.settings_font_list(ui, &p),
                                     Page::Library => self.settings_library(ui, &p, &mut acts),
                                     Page::Import => self.settings_import(ui, &p),
-                                    Page::Duplicates => self.settings_duplicates(ui, &p),
+                                    Page::Duplicates => {}
                                     Page::Activation => self.settings_activation(ui, &p),
                                     Page::Startup => self.settings_startup(ui, &p),
                                     Page::Auto => self.settings_auto(ui, &p, &mut acts),
@@ -273,6 +286,15 @@ impl FontCraftApp {
                 }
             });
         }
+        heading(ui, p, "MISSING LETTERS");
+        if ui.checkbox(&mut self.cfg.mark_missing, "Mark letters a font doesn't have").changed() {
+            self.dirty = true;
+        }
+        note(
+            ui,
+            p,
+            "When your sample text has letters a font lacks (\"ż\", \"ę\", \"ś\"…), they are shown in another font. With this on, they are drawn in red and underlined, so you see at once which fonts can't set your text.",
+        );
         heading(ui, p, "SYSTEM FONTS");
         if ui.checkbox(&mut self.cfg.show_system, "Show the fonts installed on this computer").changed() {
             self.dirty = true;

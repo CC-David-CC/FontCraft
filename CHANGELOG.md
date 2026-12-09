@@ -1,5 +1,25 @@
 # What's new in FontCraft
 
+## 1.4.1
+
+### Partly active folders and families are easy to spot
+* A folder, collection or font family where at least one font is on, but not all, now shows a half-filled dot (it
+  used to be a thin ring that looked almost like "off"). Fully active stays a filled dot, off an empty ring.
+
+### Missing letters are marked
+* When your sample text has letters a font doesn't have (say "ż", "ę" or "ś"), the window shows them in another
+  font. They are now drawn in red and underlined, so you see at once which fonts can't set your text – in the list,
+  the tiles and the online fonts. Switch it off in Settings › Font list › Missing letters.
+
+### Scroll bars always visible
+* Scroll bars no longer appear only under the mouse: wherever a list is longer than its space, its scroll bar is
+  shown all the time.
+
+### Settings › Duplicates: actions at the top
+* "Delete … ticked files" now sits at the top, next to "Untick all", and that row stays in place: only the list of
+  fonts below it scrolls.
+* In a low window, the list of settings sections no longer runs into "Back to the fonts".
+
 ## 1.4.0
 
 ### The same font in several folders: each copy is its own entry

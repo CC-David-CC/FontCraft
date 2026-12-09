@@ -2021,7 +2021,15 @@ impl FontCraftApp {
             // Scroll bars sit still: shown (and given their own room) whenever a list is longer than
             // its space, hidden when everything fits. Floating bars that grow under the mouse made
             // the edge of the details panel flicker while it was dragged.
-            s.spacing.scroll = egui::style::ScrollStyle { bar_width: 8.0, ..egui::style::ScrollStyle::solid() };
+            // The handle is always visible (not only under the mouse), with a faint track behind it.
+            s.spacing.scroll = egui::style::ScrollStyle {
+                bar_width: 8.0,
+                dormant_handle_opacity: 0.55,
+                dormant_background_opacity: 0.25,
+                active_handle_opacity: 0.75,
+                active_background_opacity: 0.35,
+                ..egui::style::ScrollStyle::solid()
+            };
         });
     }
 

@@ -24,6 +24,8 @@ pub struct ShapedText {
     samples: HashMap<(PathBuf, u32), String>,
     /// the sample of the script a font's name says it is made for (None: no such script)
     made_for: HashMap<(PathBuf, u32), Option<String>>,
+    /// the characters of a text a font lacks: (file, index, text) → characters
+    lacking: HashMap<(PathBuf, u32, u64), Vec<char>>,
     /// pictures that may still be drawn in this frame (the rest follow in the next ones)
     budget: usize,
 }
@@ -247,7 +249,7 @@ pub fn preview_text(
 
 impl ShapedText {
     pub fn new(ctx: egui::Context) -> Self {
-        Self { ctx, cache: HashMap::new(), fonts: HashMap::new(), covered: HashMap::new(), samples: HashMap::new(), made_for: HashMap::new(), budget: 0 }
+        Self { ctx, cache: HashMap::new(), fonts: HashMap::new(), covered: HashMap::new(), samples: HashMap::new(), made_for: HashMap::new(), lacking: HashMap::new(), budget: 0 }
     }
 
     /// The sample of the script the font's name says it is made for ("Noto Sans Runic"), if it has
@@ -304,6 +306,35 @@ impl ShapedText {
         let d = Arc::new(crate::library::read_font(path).ok()?);
         self.fonts.insert(path.to_path_buf(), d.clone());
         Some(d)
+    }
+
+    /// The characters of the text the font doesn't have (spaces and controls aside). Remembered.
+    pub fn missing(&mut self, path: &Path, index: u32, text: &str) -> Vec<char> {
+        let key = {
+            use std::hash::{Hash, Hasher};
+            let mut hs = std::collections::hash_map::DefaultHasher::new();
+            text.hash(&mut hs);
+            (path.to_path_buf(), index, hs.finish())
+        };
+        if let Some(v) = self.lacking.get(&key) {
+            return v.clone();
+        }
+        if self.lacking.len() > 4000 {
+            self.lacking.clear();
+        }
+        let v: Vec<char> = self
+            .font(path)
+            .and_then(|data| {
+                ttf_parser::Face::parse(&data, index).ok().map(|face| {
+                    let mut out: Vec<char> = text.chars().filter(|c| !c.is_whitespace() && !c.is_control() && face.glyph_index(*c).is_none()).collect();
+                    out.sort();
+                    out.dedup();
+                    out
+                })
+            })
+            .unwrap_or_default();
+        self.lacking.insert(key, v.clone());
+        v
     }
 
     /// Does the font file have every letter of the text (spaces and marks aside)? Remembered.

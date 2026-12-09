@@ -1,7 +1,7 @@
 //! The online fonts view (Google Fonts, Fontshare, Font Squirrel): the catalogue list
 //! and the details card of a family that is not downloaded yet.
 
-use super::list::paint_on_baseline;
+use super::list::paint_on_baseline_marked;
 use super::ui::paint_dot;
 use super::*;
 use egui::{pos2, vec2, Align, Align2, FontFamily, FontId, Id, Layout, Rect, RichText, Sense, StrokeKind, Ui};
@@ -250,7 +250,13 @@ impl FontCraftApp {
                             pp_.rect_filled(Rect::from_min_size(pos2(x, prev_rect.top() + size * 0.2), vec2(w, size * 0.75)), CornerRadius::same(4), p.skeleton);
                         }
                     }
-                    (Some(ff), _) => paint_on_baseline(&pp_, prev_rect, &ftext, FontId::new(size, ff), fg, falign, wrap),
+                    (Some(ff), _) => {
+                        let miss = match (&file, self.cfg.mark_missing) {
+                            (Some((path, index)), true) => self.shaped.missing(path, *index, &ftext),
+                            _ => vec![],
+                        };
+                        paint_on_baseline_marked(&pp_, prev_rect, &ftext, FontId::new(size, ff), fg, falign, wrap, &miss, p.heart)
+                    }
                     (None, Some(why)) => {
                         pp_.text(prev_rect.left_top() + vec2(2.0, 6.0), Align2::LEFT_TOP, why, FontId::proportional(13.0), p.weak);
                     }
